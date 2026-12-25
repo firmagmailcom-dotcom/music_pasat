@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Музичний бот</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #f1f4f8; color: #16202b; font: 1.125rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width: min(480px, 100% - 40px); }
+  h1 { margin: 0 0 8px; font-size: 2rem; line-height: 1.15; letter-spacing: -.02em; }
+  p { margin: 0 0 22px; }
+  button, .open { display: block; width: 100%; box-sizing: border-box; min-height: 56px; padding: 14px; border: 0; border-radius: 10px; background: #17375e; color: #fff; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+  button[disabled] { opacity: .6; cursor: default; }
+  :focus-visible { outline: 3px solid #3f7fc4; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #out { margin: 20px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Музичний бот</h1>
+  <p>Натисніть один раз, щоб з’єднати бота з Telegram.</p>
+  <button id="go" type="button">Підключити бота</button>
+  <div id="out" role="status"></div>
+</main>
+<script>
+  const go = document.getElementById('go');
+  const out = document.getElementById('out');
+  const TEXT = {
+    'no-token': 'Не бачу токена. Додайте в Netlify змінну TELEGRAM_BOT_TOKEN і запустіть нове розгортання (Deploys → Trigger deploy).',
+    'bad-token': 'Telegram не прийняв токен. Скопіюйте його з @BotFather ще раз, збережіть у Netlify і запустіть нове розгортання.',
+    telegram: 'Telegram зараз не відповідає. Спробуйте ще раз за хвилину.',
+  };
+  go.onclick = async () => {
+    go.disabled = true;
+    out.textContent = 'Підключаю…';
+    try {
+      const res = await (await fetch('/api/connect', { method: 'POST' })).json();
+      if (res.ok) {
+        const link = Object.assign(document.createElement('a'), { className: 'open', href: `https://t.me/${res.username}`, textContent: 'Відкрити бота в Telegram' });
+        go.hidden = true;
+        out.replaceChildren(Object.assign(document.createElement('p'), { textContent: 'Готово, бот працює.' }), link);
+      } else out.textContent = TEXT[res.reason] ?? 'Не вдалося підключити.';
+    } catch { out.textContent = 'Серверна частина не відповідає. Перевірте, що в Netlify завантажено всю папку, а не лише public.'; }
+    go.disabled = false;
+  };
+</script>
+</body>
+</html>
